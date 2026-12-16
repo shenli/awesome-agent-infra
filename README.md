@@ -236,6 +236,7 @@ The useful first question is not "which provider?", but "what boundary protects 
 | [Scrapybara GitHub](https://github.com/scrapybara/scrapybara)           | Repo                            | Agent-facing computer-use sandbox project.                                                 |
 | [BrowserArena](https://arxiv.org/abs/2510.02418)                        | Paper / eval                    | Live open-web agent evaluation platform; useful for understanding web-agent failure modes. |
 | [FP-Agent](https://arxiv.org/abs/2605.01247)                            | Paper                           | Fingerprinting AI browsing agents; relevant for browser-agent detection and control.       |
+| [TestMu Embody](https://github.com/LambdaTest/embody)                   | Device and desktop sandbox      | Hosted MCP server leasing agents a whole machine: phones, simulators, macOS and Linux VMs. |
 
 ### MicroVM and VM Isolation
 
