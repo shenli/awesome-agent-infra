@@ -2,7 +2,10 @@
 
 Thanks for helping improve Awesome Agent Infra.
 
-This repository is a curated infrastructure list, not a general AI agents directory. Please keep additions tightly scoped to systems used to build, run, secure, observe, evaluate, or publish production agent workflows.
+This list covers infrastructure for running, securing, evaluating, and
+improving AI agents. Include serving and training systems when they teach a
+specific lesson about agent workloads, such as managing state across tool
+calls or verifying outcomes before a policy update.
 
 ## What Belongs Here
 
@@ -15,6 +18,9 @@ A resource is a good fit if it helps answer at least one of these questions:
 - How should agent runs be traced, evaluated, and replayed?
 - How should secrets, permissions, and policy be enforced?
 - How should coding agents integrate with repos, issues, PRs, and CI?
+- How should an inference service manage shared prefixes, tool waits, and memory pressure across agent turns?
+- How can a rollout system preserve the actions, observations, and policy versions needed for training?
+- How can a verifier distinguish task success from a shortcut, a timeout, or an infrastructure failure?
 
 ## What Does Not Belong
 
@@ -26,6 +32,7 @@ Please avoid resources that are only:
 - Generic RAG tools without direct agent-infra relevance
 - Model leaderboards with no infrastructure implications
 - End-user products with no reusable infrastructure lesson
+- General pretraining systems without an agent-specific constraint
 - Thin tutorials that only wrap an SDK call
 
 ## Entry Style
@@ -44,6 +51,12 @@ append the metadata to the paper title. Link to the primary paper and describe
 the systems contribution, such as state lifetime, scheduling, isolation, or
 recovery semantics. Verify metadata against the paper or proceedings rather
 than inferring a conference year from an arXiv identifier.
+
+For training reports and practitioner threads, link the original author and
+include a durable report, repository, or readable transcript when available.
+Name the workload and the implementation choice or failure mode readers can
+examine. Attribute measured results and explain their limits. Disclose any
+author or maintainer affiliation in the pull request.
 
 Before submitting:
 

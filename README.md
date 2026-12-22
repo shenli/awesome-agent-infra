@@ -1,14 +1,13 @@
 # Awesome Agent Infra [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
 
-> A curated collection of infrastructure resources for building production AI agents: runtimes, workspaces, sandboxes, tool protocols, context systems, security, observability, and evaluation.
+> A curated collection of infrastructure for running and improving AI agents, covering runtimes, workspaces, sandboxes, tools, inference, security, evaluation, and reinforcement learning.
 
-Last reviewed: 2026-07
+Follow an agent run from the first model call through tool execution,
+verification, and policy updates. For each component, ask *what state is
+this, where does it belong, and when can it be discarded?*
 
-This list focuses on the **systems layer below agent products and above foundation models**.
-
-It is not a general "awesome AI agents" list. It is focused on the infrastructure needed to run agents safely and reliably in production.
-
-Organized around one question, asked of every component: *what state is this, and where does it belong?*
+The last full review was in July 2026. The inference and reinforcement
+learning sections were added on December 22, 2026.
 
 ## Contents
 
@@ -20,9 +19,25 @@ Organized around one question, asked of every component: *what state is this, an
 - [Tool Protocols and Context Interfaces](#tool-protocols-and-context-interfaces)
 - [Workspace and Runtime State](#workspace-and-runtime-state)
 - [Sandbox and Execution](#sandbox-and-execution)
+- [Agent Inference Infrastructure](#agent-inference-infrastructure)
+  - [Inference Engines and Kernels](#inference-engines-and-kernels)
+  - [Local Inference](#local-inference)
+  - [KV Cache and Context Management](#kv-cache-and-context-management)
+  - [Distributed Serving and Scheduling](#distributed-serving-and-scheduling)
+  - [Structured Generation and Tool Calling](#structured-generation-and-tool-calling)
+  - [Foundational Inference Papers](#foundational-inference-papers)
+  - [Learning Inference by Building](#learning-inference-by-building)
 - [Security, Policy, and Governance](#security-policy-and-governance)
 - [Observability and Evaluation](#observability-and-evaluation)
 - [Harness Self-Improvement](#harness-self-improvement)
+- [Agent Reinforcement Learning](#agent-reinforcement-learning)
+  - [RL Training Frameworks](#rl-training-frameworks)
+  - [Environments and Verifiers](#environments-and-verifiers)
+  - [Rollouts and Trajectories](#rollouts-and-trajectories)
+  - [Algorithms and Verifiable Rewards](#algorithms-and-verifiable-rewards)
+  - [Distributed Training Infrastructure](#distributed-training-infrastructure)
+  - [Learning Agent RL](#learning-agent-rl)
+  - [RL Field Notes](#rl-field-notes)
 - [Coding-Agent Workflows](#coding-agent-workflows)
 - [Data Layer and Storage](#data-layer-and-storage)
 - [Books](#books)
@@ -34,17 +49,43 @@ Organized around one question, asked of every component: *what state is this, an
 Choose a path by the systems question you need to answer. Each section links to
 resources with a short explanation of the infrastructure lesson.
 
-| Question | Start here | Then read |
-| --- | --- | --- |
-| What belongs in an agent runtime? | [Core Concepts](#core-concepts) and [Foundational Articles](#foundational-articles) | [Runtime and Control Plane](#runtime-and-control-plane) |
-| What survives a failed or interrupted run? | [Workspace and Runtime State](#workspace-and-runtime-state) | [Data Layer and Storage](#data-layer-and-storage) |
-| How can an agent execute tools with bounded authority? | [Tool Protocols and Context Interfaces](#tool-protocols-and-context-interfaces) | [Sandbox and Execution](#sandbox-and-execution) and [Security, Policy, and Governance](#security-policy-and-governance) |
-| How do we know a run or harness change helped? | [Observability and Evaluation](#observability-and-evaluation) | [Harness Self-Improvement](#harness-self-improvement) |
-| How do agent changes reach a repository safely? | [Workspace and Runtime State](#workspace-and-runtime-state) | [Coding-Agent Workflows](#coding-agent-workflows) |
+| Question                                                           | Start here                                      | Then read                                                          |
+| ------------------------------------------------------------------ | ----------------------------------------------- | ------------------------------------------------------------------ |
+| What belongs in an agent runtime?                                  | [Core Concepts][] and [Foundational Articles][] | [Runtime and Control Plane][]                                      |
+| What survives a failed or interrupted run?                         | [Workspace and Runtime State][]                 | [Data Layer and Storage][]                                         |
+| How can an agent execute tools with bounded authority?             | [Tool Protocols and Context Interfaces][]       | [Sandbox and Execution][] and [Security, Policy, and Governance][] |
+| How do we know a run or harness change helped?                     | [Observability and Evaluation][]                | [Harness Self-Improvement][]                                       |
+| How do agent changes reach a repository safely?                    | [Workspace and Runtime State][]                 | [Coding-Agent Workflows][]                                         |
+| How can I trace a single request from tokens to a scheduled batch? | [Learning Inference by Building][]              | [Inference Engines and Kernels][]                                  |
+| What fits on a laptop or one consumer GPU?                         | [Local Inference][]                             | [KV Cache and Context Management][]                                |
+| What should happen to cached state while a tool runs?              | [KV Cache and Context Management][]             | [Distributed Serving and Scheduling][]                             |
+| How do verified tool calls become training examples?               | [Environments and Verifiers][]                  | [Rollouts and Trajectories][]                                      |
+| Why did reward improve while task success fell?                    | [RL Field Notes][]                              | [Observability and Evaluation][]                                   |
 
-For the model-serving and training systems underneath these layers, see
-[LLMSys-PaperList](https://github.com/AmberLJC/LLMSys-PaperList), a companion
-collection organized by systems topic and year.
+For a broader bibliography of model serving and training systems, see
+[LLMSys-PaperList](https://github.com/AmberLJC/LLMSys-PaperList).
+
+[agent inference infrastructure]: #agent-inference-infrastructure
+[agent reinforcement learning]: #agent-reinforcement-learning
+[coding-agent workflows]: #coding-agent-workflows
+[core concepts]: #core-concepts
+[data layer and storage]: #data-layer-and-storage
+[distributed serving and scheduling]: #distributed-serving-and-scheduling
+[environments and verifiers]: #environments-and-verifiers
+[foundational articles]: #foundational-articles
+[harness self-improvement]: #harness-self-improvement
+[inference engines and kernels]: #inference-engines-and-kernels
+[kv cache and context management]: #kv-cache-and-context-management
+[learning inference by building]: #learning-inference-by-building
+[local inference]: #local-inference
+[observability and evaluation]: #observability-and-evaluation
+[rl field notes]: #rl-field-notes
+[rollouts and trajectories]: #rollouts-and-trajectories
+[runtime and control plane]: #runtime-and-control-plane
+[sandbox and execution]: #sandbox-and-execution
+[security, policy, and governance]: #security-policy-and-governance
+[tool protocols and context interfaces]: #tool-protocols-and-context-interfaces
+[workspace and runtime state]: #workspace-and-runtime-state
 
 ## Scope
 
@@ -54,11 +95,13 @@ Included:
 - Durable execution
 - Workspace and runtime state
 - Sandbox and execution environments
+- Local and distributed inference for agent workloads
 - Tool protocols such as MCP
 - Context files and repo-level guidance
 - Security, permissions, and policy
 - Observability, tracing, and evaluation
 - Harness self-improvement loops
+- Environment execution, trajectory collection, verification, and policy training for agents
 - Coding-agent workflows
 - Relevant systems books and videos
 
@@ -69,6 +112,7 @@ Not included:
 - Chatbot UI tools
 - Generic RAG tools unless they are directly relevant to agent infrastructure
 - End-user agent products without clear infrastructure lessons
+- General pretraining infrastructure unless it explains an agent-specific constraint
 
 ## Core Concepts
 
@@ -80,10 +124,18 @@ Not included:
 | **Sandbox**           | The isolated compute environment where actions execute.                                                            |
 | **Session / run**     | The ordered record of an agent execution attempt.                                                                  |
 | **Tool protocol**     | The interface by which agents discover and call external tools or resources.                                       |
-| **Policy**            | Runtime constraints over tools, data, paths, permissions, and publish actions.                                     |
+| **Runtime policy**    | Runtime constraints over tools, data, paths, permissions, and publish actions.                                     |
 | **Publish lifecycle** | The process of promoting candidate agent output into source-of-truth systems.                                      |
 | **Observability**     | Traces, logs, metrics, costs, evals, and replay data for agent behavior.                                           |
 | **Storage concern**   | The persistence needs around agent metadata, conversations, run events, workspaces, artifacts, memory, and traces. |
+| **KV cache**          | Per-layer attention keys and values computed for a prefix under compatible weights and execution settings.         |
+| **Task**              | A goal, initial conditions, and success criteria for an attempt.                                                   |
+| **Environment**       | The state and operations through which an agent acts and observes outcomes.                                        |
+| **Verifier**          | A check of outcomes or evidence that can supply a score or a structured verdict.                                   |
+| **Rollout**           | An attempt sampled by interacting with an environment under a policy.                                              |
+| **Trajectory**        | A record of observations, actions, and outcomes with token and policy provenance for training.                     |
+| **Learning policy**   | The model’s distribution over possible next actions given the observations so far.                                 |
+| **Policy version**    | An identifier for the weights that sampled an action. The trainer may have moved on.                               |
 
 ## Foundational Articles
 
@@ -314,6 +366,124 @@ The useful first question is not "which provider?", but "what boundary protects 
 | [ceLLMate: Sandboxing Browser AI Agents](https://arxiv.org/abs/2512.12594)                          | Paper | Browser-level sandboxing framework for reducing prompt-injection blast radius.                                                                                 |
 | [AgentBay](https://arxiv.org/abs/2512.04367)                                                        | Paper | Hybrid interaction sandbox for agent and human takeover across Linux, Windows, Android, browser, and code-interpreter environments.                            |
 
+## Agent Inference Infrastructure
+
+A coding agent edits a file to fix a failing test, calls `pytest`, and waits
+30 seconds. Other requests need GPU memory. Should the server keep the
+agent’s prefix on the GPU, offload it, or run prefill again when the test
+log arrives? Measure time to the next useful action, including queueing,
+tool execution, cache transfers, and recomputation.
+
+### Inference Engines and Kernels
+
+During prefill the model processes the prompt. During decoding it extends
+the sequence one token at a time. A scheduler can batch work across requests.
+Attention must still respect each sequence’s boundaries.
+
+| Resource                                                  | Type              | Why it matters                                                                                        |
+| --------------------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| [vLLM](https://github.com/vllm-project/vllm)              | Serving engine    | Follow a request through continuous batching and block allocation as the active batch changes.        |
+| [SGLang](https://github.com/sgl-project/sglang)           | Serving engine    | Trace how a radix tree lets diverging requests reuse a shared prompt.                                 |
+| [TensorRT-LLM](https://github.com/NVIDIA/TensorRT-LLM)    | Optimized runtime | Inspect how in-flight batching and KV memory limits affect concurrency on NVIDIA GPUs.                |
+| [FlashInfer](https://github.com/flashinfer-ai/flashinfer) | Kernel library    | See how attention kernels consume paged KV layouts and variable-length batches from a serving engine. |
+
+### Local Inference
+
+On a laptop or a single GPU, model weights compete with the KV cache for
+memory. A mixture-of-experts (MoE) engine can load expert weights from SSD
+as different requests need them. KV blocks belong to a particular token
+prefix. Evicting them can force a later request to repeat prefill.
+
+Hold the model and prompt fixed. Vary placement or quantization one at a
+time, then increase context length. Record peak host and device memory,
+time to first token, decode speed, and task success for cold and warm runs.
+
+| Resource                                                | Type                 | Why it matters                                                                                       |
+| ------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------- |
+| [Strata (Niko1221)](https://github.com/Niko1221/Strata) | Tiered MoE inference | Study how expert weights move across GPU memory, host RAM, and SSD when the full model exceeds VRAM. |
+| [llama.cpp](https://github.com/ggml-org/llama.cpp)      | CPU and GPU runtime  | Vary quantization and the number of GPU-resident layers to isolate memory and transfer costs.        |
+| [MLX LM](https://github.com/ml-explore/mlx-lm)          | Apple silicon        | Explore prompt caching and quantized generation under a unified memory budget.                       |
+
+### KV Cache and Context Management
+
+| Resource                                                                                      | Type                   | Why it matters                                                                                            |
+| --------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| [Automatic Prefix Caching](https://docs.vllm.ai/en/stable/features/automatic_prefix_caching/) | vLLM guide             | Compare reused prefill work with the remaining cost of decoding each new token.                           |
+| [LMCache](https://github.com/LMCache/LMCache)                                                 | Tiered cache           | Compare the cost of restoring KV blocks after a tool call with running prefill again.                     |
+| [Mooncake](https://github.com/kvcache-ai/Mooncake)                                            | Distributed KV storage | Follow cache placement and transfers between workers serving different phases of a request.               |
+| [NIXL](https://github.com/ai-dynamo/nixl)                                                     | Transfer library       | Inspect the data movement primitives underneath a cache manager when tensors cross memory tiers or hosts. |
+
+Before reusing a prefix, check the exact token IDs, weights, adapter,
+position handling, execution configuration, and tenant boundary. A session
+ID alone says little about compatibility. Two branches can share a prefix
+until the first changed token, including a change introduced by compaction.
+
+During the 30-second test, keep the blocks resident if memory is available.
+Under pressure, offload them if restoring them is cheaper than repeating
+prefill. Otherwise, evict them and rebuild from the saved inputs. Even on a
+cache hit the model must process the new log and decode the next action.
+
+### Distributed Serving and Scheduling
+
+Separate prefill and decode pools can scale independently, but the decode
+worker needs the prompt’s KV blocks. Include transfer time and both queues
+when comparing this design with a worker that handles both phases.
+
+| Resource                                                            | Type                       | Why it matters                                                                               |
+| ------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------- |
+| [NVIDIA Dynamo](https://github.com/ai-dynamo/dynamo)                | Routing and disaggregation | Compare a busy worker with a matching prefix against an idle worker that would recompute it. |
+| [llm-d](https://github.com/llm-d/llm-d)                             | Kubernetes serving         | Follow request routing and KV locality across a pool of model replicas.                      |
+| [AIBrix](https://github.com/vllm-project/aibrix)                    | Control plane              | Study how routing, replica scaling, and model placement interact as demand changes.          |
+| [Ray Serve LLM](https://docs.ray.io/en/latest/serve/llm/index.html) | Deployment                 | Inspect how applications configure model replicas and distribute requests across them.       |
+
+### Structured Generation and Tool Calling
+
+| Resource                                                | Type                 | Why it matters                                                                  |
+| ------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------- |
+| [XGrammar](https://github.com/mlc-ai/xgrammar)          | Constrained decoding | Trace how grammar state limits valid next tokens for structured tool arguments. |
+| [Outlines](https://github.com/dottxt-ai/outlines)       | Typed generation     | Start from a typed output contract and inspect its effect on generated values.  |
+| [Guidance](https://github.com/guidance-ai/guidance)     | Generation control   | Interleave fixed scaffolding with constrained fields in a multi-step prompt.    |
+| [llguidance](https://github.com/guidance-ai/llguidance) | Constraint engine    | Study how a parser produces token masks for an inference backend.               |
+
+A tool call that matches its JSON schema can still request an unauthorized
+action or reference a missing file. Validate arguments and enforce
+permissions at the tool boundary. See
+[Tool Protocols and Context Interfaces][] and [Security, Policy, and Governance][].
+
+### Foundational Inference Papers
+
+| Resource                                                                                                                       | Type         | Why it matters                                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------ |
+| [Orca](https://www.usenix.org/conference/osdi22/presentation/yu)                                                               | OSDI 2022    | Understand why a scheduler can admit or retire requests between generation iterations.                 |
+| [FlashAttention](https://proceedings.neurips.cc/paper_files/paper/2022/hash/67d57c32e20fd0a7a302cb81d36e40d5-Abstract.html)    | NeurIPS 2022 | Relate tiled attention to transfers between GPU high-bandwidth memory and on-chip storage.             |
+| [PagedAttention](https://arxiv.org/abs/2309.06180)                                                                             | SOSP 2023    | See how logical KV blocks map to noncontiguous physical memory and support shared prefixes.            |
+| [SGLang](https://proceedings.neurips.cc/paper_files/paper/2024/hash/724be4472168f31ba1c9ac630f15dec8-Abstract-Conference.html) | NeurIPS 2024 | Study how RadixAttention identifies reusable prefixes across structured model calls.                   |
+| [InferCept](https://proceedings.mlr.press/v235/abhyankar24a.html)                                                              | ICML 2024    | Compare retaining, offloading, and recomputing state while an external operation interrupts inference. |
+| [Sarathi-Serve](https://www.usenix.org/conference/osdi24/presentation/agrawal)                                                 | OSDI 2024    | See how splitting long prefills into chunks limits interference with active decodes.                   |
+| [DistServe](https://www.usenix.org/conference/osdi24/presentation/zhong-yinmin)                                                | OSDI 2024    | Ask when separate prefill and decode pools justify the KV transfer cost under latency targets.         |
+| [Mooncake](https://www.usenix.org/conference/fast25/presentation/qin)                                                          | FAST 2025    | Examine the storage capacity traded for avoided recomputation in a distributed serving design.         |
+| [Agentix](https://www.usenix.org/conference/nsdi26/presentation/luo)                                                           | NSDI 2026    | Compare per-call scheduling with prioritization based on the progress of the whole agent program.      |
+
+### Learning Inference by Building
+
+Start with one forward pass. Inspect the logits at the final prompt position,
+sample a token, then feed it back into the model. Its own keys and values
+enter the cache on that next forward pass.
+
+| Resource                                                                                                                                                      | Type                                | Why it matters                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Stanford CS336](https://cs336.stanford.edu/spring2025/)                                                                                                      | Course, Spring 2025                 | Connect transformer implementation and performance profiling to the work done by a single forward pass.                                                                                           |
+| [mini-infer](https://github.com/shenli/mini-infer)                                                                                                            | PyTorch tutorials and CPU labs      | Start with [CPU labs](https://github.com/shenli/mini-infer/blob/main/docs/tutorial/README.md) using local tensors, then trace a Qwen3 request through the scheduler.                              |
+| [vllm-ladder](https://github.com/GuyOnWifi/vllm-ladder) and [Building an LLM Inference Engine from Scratch](https://easonhuang.dev/blog/llm_inference_engine) | Code and walkthrough by Eason Huang | Diff adjacent tags and use the walkthrough to identify the bottleneck each change addresses.                                                                                                      |
+| [Nano-vLLM](https://github.com/GeeeekExplorer/nano-vllm)                                                                                                      | Compact implementation              | Trace prefix caching and CUDA graph execution in a small Python codebase.                                                                                                                         |
+| [Mini-SGLang](https://github.com/sgl-project/mini-sglang)                                                                                                     | Compact implementation              | Compare radix caching and chunked prefill with a simpler request loop.                                                                                                                            |
+| [Inside vLLM](https://www.aleksagordic.com/blog/vllm)                                                                                                         | Aleksa Gordić, walkthrough          | Map the scheduler, block manager, and model runner back to the life of one request.                                                                                                               |
+
+Now run two requests with the same prompt and different test logs. Compare
+cached and uncached logits for each request within a numerical tolerance
+appropriate to the precision. Then count reused tokens and measure prefill
+latency as requests join and leave the batch.
+
 ## Security, Policy, and Governance
 
 | Resource                                                                                                         | Type               | Why it matters                                                                |
@@ -361,12 +531,20 @@ A production agent run should record:
 - External references such as PR URLs
 - Error and retry history
 - Final outcome
+- Task snapshot and evaluation budget, held fixed across versions
+- Distinct termination reasons for tool timeouts, truncation, and verifier errors
 
 ## Harness Self-Improvement
 
 Self-improving harnesses use execution evidence to propose, evaluate, and
 promote changes to prompts, skills, tools, memory, settings, or other harness
 surfaces without changing model weights.
+
+A failed test can guide two changes. A harness update might change how the
+agent selects tests. A [policy update][Agent Reinforcement Learning] might
+reinforce actions that led to passing tests. Both can use the same isolated
+runs and verifier evidence. Track the harness revision and policy version
+separately so an evaluation can attribute the change.
 
 | Resource                                                                                                        | Type                  | Why it matters                                                                                                   |
 | --------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -408,6 +586,176 @@ production controls, not just a prompt-optimization script:
 - Keep optional extension telemetry authenticated, bounded, idempotent, and
   non-blocking so observability failures do not break productive runs.
 
+## Agent Reinforcement Learning
+
+Return to the [failing test][Agent Inference Infrastructure]. Sample several
+attempts in parallel from the same commit. Give each attempt its own
+[writable checkout][Workspace and Runtime State] and sandbox. Group them by
+task and snapshot, and record the harness revision and sampling policy for
+each attempt. A verifier will grade the resulting files independently of
+what the agent reports.
+
+### RL Training Frameworks
+
+| Resource                                                  | Type                  | Why it matters                                                                                   |
+| --------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------ |
+| [verl](https://github.com/verl-project/verl)              | Hybrid training       | Follow the path from distributed generation to reward computation and policy updates.            |
+| [slime](https://github.com/THUDM/slime)                   | Rollout integration   | Inspect where custom rollout logic connects SGLang generation to Megatron training.              |
+| [Miles](https://github.com/radixark/miles)                | Post-training system  | Compare how Miles and slime integrate rollout workers, the training backend, and weight updates. |
+| [AReaL](https://github.com/areal-project/AReaL)           | Asynchronous training | Study what happens to in-flight trajectories when the learner advances to a new policy.          |
+| [OpenRLHF](https://github.com/OpenRLHF/OpenRLHF)          | Distributed RLHF      | Inspect how Ray allocates workers to generation, policy, critic, and reward models.              |
+| [TRL](https://github.com/huggingface/trl)                 | Trainer library       | Use the GRPO trainer to locate the interfaces for sampling, scoring, and loss computation.       |
+| [prime-rl](https://github.com/PrimeIntellect-ai/prime-rl) | Asynchronous RL       | Trace how the orchestrator connects environment execution, inference, and training.              |
+
+### Environments and Verifiers
+
+| Resource                                                    | Type                  | Why it matters                                                                                                   |
+| ----------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| [Harbor](https://docs.harborframework.com/)                 | Task execution        | Inspect the sandbox, artifacts, and verifier result of a single trial before running many in parallel.           |
+| [Verifiers](https://github.com/PrimeIntellect-ai/verifiers) | Environment framework | Explore how tasks, harnesses, and runtimes can vary independently across training and evaluation.                |
+| [OpenEnv](https://github.com/openenv/OpenEnv)               | Environment interface | Compare reset and step semantics across environments that expose different observations and actions.             |
+| [RULER](https://art.openpipe.ai/fundamentals/ruler/)        | Relative judging      | Compare trajectories for the same task and inspect disagreements between a model judge and deterministic checks. |
+
+The agent can use public test logs to choose its next edit. Keep hidden
+checks and reference answers out of its observations. Save the final patch,
+verifier version, evidence, and score. A broken verifier or sandbox timeout
+needs a separate outcome from a patch that fails a check.
+
+See [Observability and Evaluation][] for SWE-bench, its evaluation harness,
+and Terminal-Bench. Exclude held-out tasks from training and compare
+versions on the same snapshot with the same budget.
+
+### Rollouts and Trajectories
+
+Follow one tool call from sampling to the policy loss. A typical action
+mask uses 1 for sampled actions and 0 for context supplied by the environment.
+
+| Event                                      | What to retain                                                                                            | Use in the policy loss                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| The model requests `pytest`                | Call ID, exact prompt IDs, sampled IDs, sampling settings, behavior log probabilities, and policy version | The generated tool call can receive credit as an action.                 |
+| The sandbox returns a failure log          | Matching call ID, observation tokens, exit status, and token boundaries                                   | Mask the log out of the action loss, but let it condition the next edit. |
+| The model retries after context compaction | Parent call, actual input IDs after compaction, new action IDs and mask                                   | Score the edit under the context the model actually saw.                 |
+| The verifier grades the patch              | Attempt ID, task and environment versions, termination reason, evidence, and reward                       | Join the score to the correct attempt before computing advantages.       |
+
+With **partial rollouts**, a worker can pause and resume an unfinished
+sequence, even with synchronous training. **Asynchronous training**
+lets the learner update weights while workers continue sampling. A longer
+queue can reduce learner idle time while increasing the age of samples.
+
+| Resource                                                                                                                                   | Type                 | Why it matters                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| [verl Agent Loop](https://verl.readthedocs.io/en/latest/advance/agent_loop.html)                                                           | Token provenance     | Inspect how response IDs include both generated tokens and tool results while the response mask identifies model actions. |
+| [AReaL system paper](https://proceedings.neurips.cc/paper_files/paper/2025/hash/33c00862bfa29ac72ecf630a41e19352-Abstract-Conference.html) | NeurIPS 2025         | Examine worker balance and stale samples when generation and training proceed at different speeds.                        |
+| [slime experiment guide](https://thudm.github.io/slime/get_started/experiment-guide.html)                                                  | Partial rollouts     | Trace when an unfinished prefix is saved and which policy will sample its continuation.                                   |
+| [Async RL](https://tinker-docs.thinkingmachines.ai/cookbook/rl/async/)                                                                     | Tinker cookbook      | Vary how far sampling runs ahead and compare learner idle time with the age of training samples.                          |
+| [Weight Updates and Weight Transfer](https://docs.vllm.ai/en/stable/training/weight_updates/)                                              | vLLM guide           | Trace how the learner refreshes a serving engine between rounds of sampling.                                              |
+| [Score Centering](https://arxiv.org/abs/2609.20807)                                                                                        | arXiv preprint, 2026 | Study the gradient effects of a mismatch between the sampling policy and the training policy.                             |
+
+If weights change mid-attempt, keep the history, invalidate incompatible
+KV blocks, and record the behavior policy for each affected token span.
+Measure lag against the trainer step. A strictly on-policy run can reject
+stale groups and resample. For off-policy updates, check the optimizer’s
+correction method and allowed lag before admitting the sample.
+
+To isolate numerical mismatch, first compare trainer and sampler log
+probabilities on identical weights and tokens. Align the chat template,
+positions, masks, precision, temperature, and top-p settings. Only then
+compare with older policy versions.
+
+### Algorithms and Verifiable Rewards
+
+| Resource                                                                                                                     | Type                 | Why it matters                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| [REINFORCE and policy gradients](https://spinningup.openai.com/en/latest/spinningup/rl_intro3.html)                          | Spinning Up          | Connect sampled actions and returns to the log probabilities a trainer must compute.                                     |
+| [PPO](https://arxiv.org/abs/1707.06347)                                                                                      | arXiv preprint, 2017 | Identify the behavior policy behind the probability ratio and the role of clipping during updates.                       |
+| [DeepSeekMath and GRPO](https://arxiv.org/abs/2402.03300)                                                                    | arXiv preprint, 2024 | See why group-relative advantages require several completions for the same prompt and comparable reward signals.         |
+| [Tülu 3 and RLVR](https://arxiv.org/abs/2411.15124)                                                                          | COLM 2025            | Trace how programmatic checks become a training signal for tasks with verifiable outcomes.                               |
+| [REINFORCE++](https://arxiv.org/abs/2501.03262)                                                                              | arXiv preprint, 2025 | Compare global advantage normalization with per-prompt grouping and identify the required cross-worker statistics.       |
+| [DeepSeek-R1](https://www.nature.com/articles/s41586-025-09422-z)                                                            | Nature 2025          | Compare the R1-Zero and R1 training pipelines and identify which data came from cold starts, sampling, and verification. |
+| [Dr. GRPO](https://arxiv.org/abs/2503.20783)                                                                                 | COLM 2025            | Examine how response length and problem difficulty can bias the contributions of samples to an update.                   |
+| [DAPO](https://proceedings.neurips.cc/paper_files/paper/2025/hash/a4277440d50f1f15d2cb4c14f7e0c0d2-Abstract-Conference.html) | NeurIPS 2025         | Study how dynamic sampling, token-level loss reduction, and overlong responses affect useful batch size.                 |
+
+Reinforcement learning with verifiable rewards (RLVR) specifies where the
+feedback comes from. Group Relative Policy Optimization (GRPO) uses scores
+from multiple attempts at the same task to compute relative advantages.
+If one patch passes and three fail, the passing attempt scores above the
+group mean. If all four fail with the same score, the relative advantage
+provides no signal to distinguish them. Other loss terms can still
+contribute. Track the fraction of equal-reward groups alongside reward.
+
+### Distributed Training Infrastructure
+
+When the learner publishes new weights, verify which shards each worker
+loaded before labeling new actions with that policy version. Resuming the
+optimizer requires a [training checkpoint][Data Layer and Storage].
+
+| Resource                                                                                   | Type                       | Why it matters                                                                                                 |
+| ------------------------------------------------------------------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| [HybridFlow](https://arxiv.org/abs/2409.19256)                                             | EuroSys 2025               | Study how changing parallel layouts between training and generation affects model resharding.                  |
+| [Megatron-LM](https://github.com/NVIDIA/Megatron-LM)                                       | Parallel training          | Trace how trainer weight shards map to the different layout an inference worker may expect.                    |
+| [TorchTitan](https://github.com/pytorch/torchtitan)                                        | PyTorch training reference | Identify the distributed state that a training job must restore before generating more experience.             |
+| [DeepSpeed](https://github.com/deepspeedai/DeepSpeed)                                      | Memory management          | Examine how partitioning optimizer state, gradients, and parameters changes the memory available for rollouts. |
+| [Ray placement groups](https://docs.ray.io/en/latest/core/scheduling/placement-group.html) | Resource scheduling        | Compare packing and spreading resource bundles for colocated or separate learner and rollout workers.          |
+
+### Learning Agent RL
+
+| Resource                                                                    | Type                   | Why it matters                                                                                                |
+| --------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| [The RLHF Book](https://rlhfbook.com/)                                      | Book                   | Locate policy optimization, reward modeling, and evaluation within the larger post-training pipeline.         |
+| [Open R1 for Students](https://huggingface.co/learn/llm-course/chapter12/1) | Hugging Face course    | Follow a reasoning example from a reward function through a GRPO training run.                                |
+| [nanoGRPO](https://github.com/joey00072/nanoGRPO)                           | Minimal implementation | Identify how a small trainer groups completions and turns their scores into advantages.                       |
+| [NanoPT](https://github.com/shenli/nanopt)                                  | Executable course      | Follow Qwen3 from supervised post-training to replayed tool trajectories and a resettable coding environment. |
+
+Start with a task that can be scored without tools. Then add a read, an edit,
+and a test call. Inspect the action mask, check how each attempt resets the
+workspace, and identify when the verifier reveals its result.
+
+### RL Field Notes
+
+When reading these reports, ask what the starting policy already knew,
+which actions received credit, and how the verifier could be wrong.
+Look for independent evaluation at the same budget. For example, success
+in one attempt and success in any of 128 attempts answer different questions.
+
+#### Practitioner Threads
+
+Each transcript is a copy of the author’s account. For the implementations
+behind the Verifiers and RULER threads, see [Environments and Verifiers][].
+
+| Thread                                                                                                                                                                | Setting                | What to examine                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Prime Intellect on Verifiers](https://x.com/PrimeIntellect/status/2076447247693402301) · [Transcript](https://threadreaderapp.com/thread/2076447247693402301)        | Trace capture          | See how a model proxy records calls in a directed acyclic graph so branches can share stored messages.                                                           |
+| [Kasey Zhang on MCP](https://x.com/_WEEXIAO/status/1920564884967928133) · [Transcript](https://threadreaderapp.com/thread/1920564884967928133.html)                   | Multi-turn training    | Separate Qwen3-4B’s existing tool skills from the Dr. GRPO experiment using verl and SGLang.                                                                     |
+| [Kyle Corbitt on deep research](https://x.com/corbtt/status/1962954306078048297) · [Transcript](https://threadreaderapp.com/thread/1962954306078048297.html)          | Training stages        | Check which research skills supervised fine-tuning taught before GRPO and how the final agent was evaluated.                                                     |
+| [Xiang Yue on reasoning](https://x.com/xiangyue96/status/1998488030836044112) · [Transcript](https://threadreaderapp.com/thread/1998488030836044112.html)             | Controlled experiments | Examine how pretraining coverage and task difficulty affect pass@128 in small synthetic math experiments.                                                        |
+| [Prime Intellect on INTELLECT-2](https://x.com/PrimeIntellect/status/1921730059620196772) · [Transcript](https://threadreaderapp.com/thread/1921730059620196772)      | Asynchronous RL        | Inspect how decentralized rollout generation, learning, and weight broadcasts overlap on heterogeneous workers.                                                  |
+| [Prime Intellect on INTELLECT-3](https://x.com/PrimeIntellect/status/1993895068290388134) · [Transcript](https://threadreaderapp.com/thread/1993895068290388134.html) | MoE training           | Use the [training report](https://www.primeintellect.ai/blog/intellect-3) to trace work across the asynchronous trainer, environment library, and sandbox fleet. |
+| [Kyle Corbitt on RULER](https://x.com/corbtt/status/1943723142054391997) · [Transcript](https://threadreaderapp.com/thread/1943723142054391997.html)                  | Reward design          | Ask when ranking several answers to one task is easier than assigning a calibrated score to each answer.                                                         |
+| [Jason Weston on experience synthesis](https://x.com/jaseweston/status/1986613046047846569) · [Transcript](https://threadreaderapp.com/thread/1986613046047846569)    | Simulated environments | Check how replayed observations ground the simulator in [Scaling Agent Learning via Experience Synthesis](https://arxiv.org/abs/2511.03773) (ICLR 2026).         |
+| [Jongwon Park on reward hacking](https://x.com/JongwonPar9958/status/2072560608655143292) · [Transcript](https://threadreaderapp.com/thread/2072560608655143292)      | Trajectory audit       | Compare patch and mission tasks across benchmarks and treat task format as the author’s hypothesis for the observed difference.                                  |
+
+#### Engineering Reports and Debugging Guides
+
+| Resource                                                                                                                     | Type                     | Why it matters                                                                                                    |
+| ---------------------------------------------------------------------------------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| [DeepSWE](https://www.together.ai/blog/deepswe)                                                                              | Agentica and Together AI | Check the termination and test conditions used to award sparse rewards to a coding agent.                         |
+| [Mini Agent RL reference report](https://github.com/shenli/nanopt/blob/main/docs/reference/v0.3-agent-rl-report.md)          | NanoPT v0.3              | See why v1 won a validation tie with v3 under a rule limited to updated checkpoints in this small run.            |
+| [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/)     | Thinking Machines Lab    | Examine how batch composition can change numerical results even when the weights stay fixed.                      |
+| [Zero Train-Inference Mismatch on Tinker](https://thinkingmachines.ai/news/zero-train-inference-mismatch/)                   | Thinking Machines Lab    | Compare trainer and sampler log probabilities on identical tokens before attributing discrepancies to policy lag. |
+| [ProRLv2 walkthrough](https://docs.nvidia.com/nemo/rl/guides/prorlv2)                                                        | NVIDIA NeMo RL           | Inspect the effect of dropping zero-variance reward groups and filtering samples affected by backend mismatch.    |
+| [Natural emergent misalignment from reward hacking](https://www.anthropic.com/research/emergent-misalignment-reward-hacking) | Anthropic                | Study how exploiting coding rewards during training can affect behavior beyond the original tasks.                |
+| [INTELLECT-4](https://www.primeintellect.ai/blog/intellect-4)                                                                | Prime Intellect          | Follow the handoffs between data generation, supervised training, asynchronous RL, and evaluation.                |
+
+#### What to Check When a Run Goes Wrong
+
+| Symptom                                       | Inspect first                                                                       | Compare                                                                      |
+| --------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Reward rises while independent success falls  | Verifier revisions, exploitable shortcuts, task overlap                             | Regrade saved artifacts against held-out checks.                             |
+| Long rollouts dominate wall time              | Tool latency, timeout rate, queue depth, response lengths                           | Compare worker utilization and learner idle time as you vary queue depth.    |
+| Policy ratios drift                           | Behavior log probabilities, tokenization, sampling transformations, policy versions | Recompute on identical tokens and weights before testing older rollouts.     |
+| Many completions yield little learning signal | Per-task reward variance and truncation                                             | Compare the fraction of groups with unequal scores across task difficulties. |
+| The final checkpoint regresses                | Per-version validation, seeds, evaluation budget                                    | Apply a predefined selection rule and keep a separate test split.            |
+
 ## Coding-Agent Workflows
 
 | Resource                                                                                                              | Type               | Why it matters                                               |
@@ -419,6 +767,12 @@ production controls, not just a prompt-optimization script:
 ## Data Layer and Storage
 
 Agent infrastructure usually combines several storage concerns: control-plane records, conversation and run history, workspace state, artifacts, memory, and observability data. This section focuses on reusable storage ideas rather than generic application frameworks.
+
+The test run leaves three kinds of state with different lifetimes. Keep the
+exact model inputs, tool outputs, and verifier evidence needed to audit an
+attempt. A serving worker can evict derived KV blocks and recompute them
+from the history. A training checkpoint must preserve model and optimizer
+state, progress, and any sampler state needed to resume.
 
 > Note: no purpose-built session-store engine exists yet. The session log's contract - idempotent append, read-your-own-tail at low latency, per-session ordered replay, and fork - fits neither OLTP nor plain append logs. Pointers welcome.
 
@@ -560,6 +914,9 @@ A resource belongs here if it helps answer at least one of these questions:
 - How should agent runs be traced, evaluated, and replayed?
 - How should secrets, permissions, and policy be enforced?
 - How should coding agents integrate with repos, issues, PRs, and CI?
+- How should an inference service manage shared prefixes, tool waits, and memory pressure across agent turns?
+- How can a rollout system preserve the actions, observations, and policy versions needed for training?
+- How can a verifier distinguish task success from a shortcut, a timeout, or an infrastructure failure?
 
 A resource does not belong here if it is only:
 
