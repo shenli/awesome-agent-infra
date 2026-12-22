@@ -29,6 +29,11 @@ learning sections were added on December 22, 2026.
   - [Learning Inference by Building](#learning-inference-by-building)
 - [Security, Policy, and Governance](#security-policy-and-governance)
 - [Observability and Evaluation](#observability-and-evaluation)
+  - [Agent Tracing](#agent-tracing)
+  - [Debugging and Evaluating Traces](#debugging-and-evaluating-traces)
+  - [Agents Querying Telemetry](#agents-querying-telemetry)
+  - [Evaluation and Benchmarks](#evaluation-and-benchmarks)
+  - [Observability Checklist](#observability-checklist)
 - [Harness Self-Improvement](#harness-self-improvement)
 - [Agent Reinforcement Learning](#agent-reinforcement-learning)
   - [RL Training Frameworks](#rl-training-frameworks)
@@ -55,6 +60,8 @@ resources with a short explanation of the infrastructure lesson.
 | What survives a failed or interrupted run?                         | [Workspace and Runtime State][]                 | [Data Layer and Storage][]                                         |
 | How can an agent execute tools with bounded authority?             | [Tool Protocols and Context Interfaces][]       | [Sandbox and Execution][] and [Security, Policy, and Governance][] |
 | How do we know a run or harness change helped?                     | [Observability and Evaluation][]                | [Harness Self-Improvement][]                                       |
+| How do I find other runs with the same tool failure?               | [Observability and Evaluation][]                | [Observability and Analytics Storage][]                            |
+| How can an agent investigate an incident within a query budget?    | [Agents Querying Telemetry][]                   | [Security, Policy, and Governance][]                               |
 | How do agent changes reach a repository safely?                    | [Workspace and Runtime State][]                 | [Coding-Agent Workflows][]                                         |
 | How can I trace a single request from tokens to a scheduled batch? | [Learning Inference by Building][]              | [Inference Engines and Kernels][]                                  |
 | What fits on a laptop or one consumer GPU?                         | [Local Inference][]                             | [KV Cache and Context Management][]                                |
@@ -67,6 +74,7 @@ For a broader bibliography of model serving and training systems, see
 
 [agent inference infrastructure]: #agent-inference-infrastructure
 [agent reinforcement learning]: #agent-reinforcement-learning
+[agents querying telemetry]: #agents-querying-telemetry
 [coding-agent workflows]: #coding-agent-workflows
 [core concepts]: #core-concepts
 [data layer and storage]: #data-layer-and-storage
@@ -78,6 +86,7 @@ For a broader bibliography of model serving and training systems, see
 [kv cache and context management]: #kv-cache-and-context-management
 [learning inference by building]: #learning-inference-by-building
 [local inference]: #local-inference
+[observability and analytics storage]: #observability-and-analytics-storage
 [observability and evaluation]: #observability-and-evaluation
 [rl field notes]: #rl-field-notes
 [rollouts and trajectories]: #rollouts-and-trajectories
@@ -498,6 +507,12 @@ latency as requests join and leave the batch.
 
 ## Observability and Evaluation
 
+### Agent Tracing
+
+When a test times out, link the tool span to the model call that requested
+it and the sandbox logs that explain the delay. For ways to search across
+runs and correlate those signals, see [Observability and Analytics Storage][].
+
 | Resource                                                                                                               | Type                   | Why it matters                                                        |
 | ---------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
 | [OpenTelemetry](https://opentelemetry.io/)                                                                             | Observability standard | Vendor-neutral traces, metrics, and logs.                             |
@@ -507,6 +522,52 @@ latency as requests join and leave the batch.
 | [Langfuse docs](https://langfuse.com/docs)                                                                             | OSS observability      | Open-source LLM tracing, eval, prompt management.                     |
 | [Langfuse GitHub](https://github.com/langfuse/langfuse)                                                                | Repo                   | Self-hostable observability platform.                                 |
 | [LangSmith observability](https://docs.langchain.com/langsmith/observability)                                          | Observability docs     | Good reference for full-stack LLM/agent observability.                |
+
+Before exporting spans, decide which identifiers must cross service
+boundaries, which fields to redact, and how long the collector can wait
+for a slow tool. A sampling decision made before the test finishes can
+miss the error that makes the trace worth keeping.
+
+| Resource                                                                                                            | Type               | Why it matters                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
+| [MLflow distributed tracing](https://mlflow.org/docs/latest/genai/tracing/app-instrumentation/distributed-tracing/) | Trace propagation  | Follow the `traceparent` header across an HTTP call so a remote worker’s spans stay under the calling agent. |
+| [Snowflake Cortex AI Gateway](https://www.snowflake.com/en/blog/engineering/cortex-ai-gateway-agent-tracing/)       | Gateway tracing    | Combine client spans for local tools with gateway spans for routed model and MCP calls in one trace.         |
+| [Sentry Conversations](https://docs.sentry.io/product/agents/conversations/)                                        | Multi-turn context | Use `gen_ai.conversation.id` to group messages and tool calls across separate requests in one conversation.  |
+| [Langfuse masking](https://langfuse.com/docs/observability/features/masking)                                        | Data collection    | Redact sensitive tool inputs and outputs before spans leave the application.                                 |
+| [Honeycomb Refinery](https://github.com/honeycombio/refinery/blob/main/refinery_config.md)                          | Tail sampling      | Compare the delay for late spans after the root arrives with the timeout for sampling an incomplete trace.   |
+
+### Debugging and Evaluating Traces
+
+Start with one timeout. Check whether the tool failed on every attempt or
+a retry recovered. Score the final outcome separately from individual calls
+so a successful retry doesn’t hide a recurring tool failure.
+
+| Resource                                                                                                   | Type              | Why it matters                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------ |
+| [Datadog MCP Server Observability](https://docs.datadoghq.com/llm_observability/mcp_server_observability/) | Tool errors       | Group failures by message and check which clients and sessions encounter them most often.              |
+| [Grafana Tempo TraceQL](https://grafana.com/docs/tempo/latest/traceql/construct-traceql-queries/)          | Trace search      | Use the descendant operator `>>` to find a failed tool span nested under a specific agent operation.   |
+| [Laminar Debugger](https://laminar.sh/docs/debugger/process)                                               | Partial replay    | Reuse cached model responses through a chosen span and run the changed code live after that point.     |
+| [Arize Phoenix](https://arize.com/docs/phoenix/learn/build-test-cases)                                     | Regression tests  | Turn reviewed traces into dataset examples with explicit expectations for the next agent version.      |
+| [Comet Opik](https://www.comet.com/docs/opik/production/online-evaluation/rules)                           | Online evaluation | Decide whether to score a span, a trace, or a whole thread, then filter and sample the eligible cases. |
+
+### Agents Querying Telemetry
+
+An incident response agent can search for the same failure across runs.
+Start with an error count by tool and version over a short time window.
+Fetch individual traces only for the affected group. Record which queries
+the agent ran and how much of its budget they consumed.
+
+| Resource                                                                                                   | Type             | Why it matters                                                                                         |
+| ---------------------------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------ |
+| [Honeycomb MCP](https://docs.honeycomb.io/integrations/mcp/concepts)                                       | Schema discovery | Give the agent field descriptions so it can locate the right attributes before querying a dataset.     |
+| [ClickStack MCP](https://clickhouse.com/blog/building-headless-ai-sre-agents-with-clickstack-mcp-api-keys) | Service identity | Compare interactive OAuth with a dedicated, independently revocable key for a scheduled investigation. |
+| [Plural Telemetry](https://www.plural.sh/blog/observability-built-for-the-agentic-era/)                    | Tenant isolation | Scope an agent’s telemetry access with separate read credentials for each namespace.                   |
+| [Axiom MCP Server](https://axiom.co/docs/console/intelligence/mcp-server)                                  | Query budgets    | Set hourly and daily query cost limits on the role an agent uses through OAuth.                        |
+
+### Evaluation and Benchmarks
+
+| Resource                                                                                                               | Type                   | Why it matters                                                        |
+| ---------------------------------------------------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------- |
 | [LangChain: Agent Evaluation Readiness Checklist](https://www.langchain.com/blog/agent-evaluation-readiness-checklist) | Evaluation checklist   | Practical checklist for designing, running, and shipping agent evals. |
 | [Promptfoo](https://github.com/promptfoo/promptfoo)                                                                    | Eval / red-team        | CLI and framework for LLM eval and red-teaming.                       |
 | [SWE-bench](https://www.swebench.com/)                                                                                 | Benchmark              | Canonical benchmark for real GitHub issue resolution.                 |
@@ -816,12 +877,45 @@ Long-running agents may need memory beyond a single run. The important infrastru
 
 ### Observability and Analytics Storage
 
-Trace-shaped analytical reads are a well-understood storage problem, but they have different needs than conversation replay or workspace state.
+Agents both produce and query telemetry. A developer might open one failed
+run and inspect its nested spans. An incident response agent might search
+thousands of runs in parallel for the same tool error. Compare the time to
+load one trace, the delay before new spans become searchable, and the cost
+of concurrent queries. Keep the [run history](#conversation-and-run-history)
+needed for replay even if you sample traces.
 
-| Resource                                                                              | Why it matters                                                                                                                                                            |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ClickHouse](https://clickhouse.com/)                                                 | Common storage engine for high-volume analytical telemetry and trace-style reads.                                                                                         |
-| [ClickHouse async inserts](https://clickhouse.com/docs/optimize/asynchronous-inserts) | Shows why analytics-shaped engines can fail the session-store contract: async insert defers visibility and deduplication happens later, the opposite of read-your-writes. |
+#### Storing and Searching Agent Traces
+
+Try three queries on the same set of runs. Search tool output for a
+specific exception, filter by a nested argument, then retrieve the exact
+prompt for the retry. Compare how many bytes each query reads and whether
+a later evaluation score changes which runs match.
+
+| Resource                                                                                       | Why it matters                                                                                                          |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [SmithDB](https://www.langchain.com/blog/introducing-smithdb)                                  | See how LangSmith handles spans that finish hours after they start and finds runs by filtering on a child tool call.    |
+| [Braintrust Brainstore](https://www.braintrust.dev/blog/brainstore)                            | See how an inverted index and a column store on object storage support phrase searches across prompts and tool outputs. |
+| [Arize adb](https://arize.com/blog/introducing-adb-arizes-ai-native-database/)                 | Trace how streaming inserts, bulk backfills, and later feedback updates share an Iceberg-backed store.                  |
+| [Pydantic Logfire](https://pydantic.dev/articles/dynamic-shredding-2026-01-26)                 | Examine how extracting common JSON attributes into typed columns reduces the data read for a single filter.             |
+| [Braintrust trace packing](https://www.braintrust.dev/blog/the-bitter-lesson-of-trace-storage) | Compare message deduplication with compressing complete spans when a branch rewrites or compacts its prompt.            |
+| [Langfuse on ClickHouse](https://langfuse.com/resources/engineering/clickhouse-at-agent-scale) | Follow the move from merging partial updates to storing mostly immutable observations with repeated trace attributes.   |
+
+#### Telemetry Ingestion and Analytics
+
+During an incident, new spans arrive while agents query recent failures.
+Check when an acknowledged write becomes visible and whether a burst of
+historical queries delays ingestion.
+
+| Resource                                                                                   | Why it matters                                                                                                                  |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| [GreptimeDB](https://docs.greptime.com/user-guide/traces/read-write/)                      | Follow OpenTelemetry spans from the collector into a trace table and query tool attributes with SQL.                            |
+| [OpenObserve](https://openobserve.ai/docs/architecture/)                                   | Follow a batch from the ingester’s local write-ahead log to Parquet files in object storage and identify the recovery window.   |
+| [Axiom EventDB](https://axiom.co/docs/platform-overview/architecture)                      | See how query planning selects which immutable blocks to read from object storage for a filtered event search.                  |
+| [Dogbase](https://www.datadoghq.com/blog/introducing-dogbase/)                             | Explore how Datadog lets agents join traces with operational events in SQL while new events arrive.                             |
+| [DenaliDB](https://www.oodle.ai/blog/lumberjack-to-denalidb)                               | Weigh the benefits of running bursty log searches on AWS Lambda against cold starts and the cost of reading files from S3.      |
+| [Arize Data Fabric](https://arize.com/blog/data-fabric-querying-agent-traces-in-bigquery/) | Join agent traces and evaluation scores in Iceberg tables with billing records in BigQuery to measure cost per successful task. |
+| [ClickHouse](https://clickhouse.com/)                                                      | Group tool spans by harness revision to compare timeout rates and latency distributions across runs.                            |
+| [ClickHouse async inserts](https://clickhouse.com/docs/optimize/asynchronous-inserts)      | Compare the default acknowledgment after a flush with early acknowledgment when `wait_for_async_insert=0`.                      |
 
 ## Books
 
