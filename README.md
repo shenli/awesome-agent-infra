@@ -549,6 +549,7 @@ so a successful retry doesn’t hide a recurring tool failure.
 | [Laminar Debugger](https://laminar.sh/docs/debugger/process)                                               | Partial replay    | Reuse cached model responses through a chosen span and run the changed code live after that point.     |
 | [Arize Phoenix](https://arize.com/docs/phoenix/learn/build-test-cases)                                     | Regression tests  | Turn reviewed traces into dataset examples with explicit expectations for the next agent version.      |
 | [Comet Opik](https://www.comet.com/docs/opik/production/online-evaluation/rules)                           | Online evaluation | Decide whether to score a span, a trace, or a whole thread, then filter and sample the eligible cases. |
+| [NeoMundi](https://github.com/neomundi-io/neomundi-use-cases/tree/main/evidence/n8n-neomundi-reservations) | Outcome checks    | Check the final reply against the booking ledger even when n8n returns a valid receipt.                |
 
 ### Agents Querying Telemetry
 
