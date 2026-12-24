@@ -504,6 +504,7 @@ latency as requests join and leave the batch.
 | [Runtime Governance for Policy-Constrained Execution](https://arxiv.org/abs/2604.07833)                          | Paper              | Good argument for separating agent cognition from runtime policy enforcement. |
 | [AgentWall: A Runtime Safety Layer for Local AI Agents](https://arxiv.org/abs/2605.16265)                        | Paper              | Runtime safety layer for local agents.                                        |
 | [Security Engineering, Ross Anderson](https://www.cl.cam.ac.uk/archive/rja14/book.html)                          | Book               | Deep reference for security engineering, access control, and threat modeling. |
+| [Delegation chains in trstctl](https://github.com/ctlplne/trstctl/blob/main/docs/features/agent-delegation.md) | Implementation guide | Shows where a signer checks that child permissions stay within the parent’s scope. |
 
 ## Observability and Evaluation
 
