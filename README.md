@@ -503,6 +503,7 @@ latency as requests join and leave the batch.
 | [Promptfoo OWASP Agentic AI docs](https://www.promptfoo.dev/docs/red-team/owasp-agentic-ai/)                     | Security eval      | Agentic application red-team presets.                                         |
 | [Runtime Governance for Policy-Constrained Execution](https://arxiv.org/abs/2604.07833)                          | Paper              | Good argument for separating agent cognition from runtime policy enforcement. |
 | [AgentWall: A Runtime Safety Layer for Local AI Agents](https://arxiv.org/abs/2605.16265)                        | Paper              | Runtime safety layer for local agents.                                        |
+| [AIGov Core](https://github.com/AIGovDev/aigov-core)                                                             | Runtime authorizer | Authorizes registered agent tool calls before execution; verifies evidence.   |
 | [Security Engineering, Ross Anderson](https://www.cl.cam.ac.uk/archive/rja14/book.html)                          | Book               | Deep reference for security engineering, access control, and threat modeling. |
 
 ## Observability and Evaluation
