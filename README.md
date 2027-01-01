@@ -522,6 +522,7 @@ runs and correlate those signals, see [Observability and Analytics Storage][].
 | [Langfuse docs](https://langfuse.com/docs)                                                                             | OSS observability      | Open-source LLM tracing, eval, prompt management.                     |
 | [Langfuse GitHub](https://github.com/langfuse/langfuse)                                                                | Repo                   | Self-hostable observability platform.                                 |
 | [LangSmith observability](https://docs.langchain.com/langsmith/observability)                                          | Observability docs     | Good reference for full-stack LLM/agent observability.                |
+| [Loop City](https://github.com/dcblack87/LoopCity)                                                                     | OSS status view        | Shows which agents are working, stopped, or waiting on a person.      |
 
 Before exporting spans, decide which identifiers must cross service
 boundaries, which fields to redact, and how long the collector can wait
